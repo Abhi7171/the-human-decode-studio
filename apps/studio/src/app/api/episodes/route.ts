@@ -32,7 +32,9 @@ export async function GET(req?: Request) {
 }
 
 interface CreateBody {
-  topic: string;
+  topic?: string;
+  customScript?: string;
+  customEffects?: string;
   lang: string;
   minutes: number;
   tier: string;
@@ -202,7 +204,11 @@ export async function POST(req: Request) {
   if (body.footage !== undefined) return createFootage(req, body);
   if (body.youtube !== undefined) return createYoutube(req, body);
   if (body.motion !== undefined) return createMotion(req, body);
-  if (typeof body.topic !== "string" || !body.topic.trim()) return apiError(req, msg("api.topic"));
+  const customScript = typeof body.customScript === "string" ? body.customScript.trim() : "";
+  const customEffects = typeof body.customEffects === "string" ? body.customEffects.trim() : "";
+  const topic = typeof body.topic === "string" && body.topic.trim() ? body.topic.trim() : "";
+  if (!customScript && !topic) return apiError(req, msg("api.topic"));
+  if (customScript.length > 30000 || customEffects.length > 8000) return apiError(req, msg("api.badJson"));
   const minutes = Number(body.minutes ?? 3);
   const budget = Number(body.budgetUsd ?? 20);
   if (!Number.isFinite(minutes) || minutes < 0.5 || minutes > 30) return apiError(req, msg("api.minutes"));
@@ -214,7 +220,8 @@ export async function POST(req: Request) {
     if (body.presenter || (Array.isArray(body.bankCast) && body.bankCast.length)) return apiError(req, msg("api.style.bank"));
   }
   let input: EpisodeInput = {
-    topic: body.topic.trim(),
+    topic: (topic || "Custom script").slice(0, 300),
+    ...(customScript ? { customScript, ...(customEffects ? { customEffects } : {}) } : {}),
     lang,
     targetSec: Math.round(minutes * 60),
     tier: BudgetTier.catch("standard").parse(body.tier),

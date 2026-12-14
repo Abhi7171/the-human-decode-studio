@@ -54,6 +54,10 @@ export type Gate = keyof typeof GATES;
 
 export interface EpisodeInput {
   topic: string;
+  /** User-supplied narration; bypasses AI script writing. */
+  customScript?: string;
+  /** Optional user-supplied visual and effects direction. */
+  customEffects?: string;
   lang: string;
   targetSec: number;
   tier: BudgetTier;

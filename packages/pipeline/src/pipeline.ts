@@ -367,10 +367,10 @@ export interface RunEpisodeOptions {
 const EXT: Record<string, string> = { "audio/mpeg": "mp3", "audio/wav": "wav", "audio/ogg": "ogg" };
 /** Keep production labels out of speech; when screenplay sections are present, speak only VO. */
 export function narrationForSpeech(value: string): string {
-  const lines = value.replace(/\\r\\n?/g, "\\n").split("\\n");
-  const section = /^\\s*(?:#{1,6}\\s*)?(?:SCENE\\s+(?:\\d+|[A-Z]+)\\b.*|VISUAL(?:\\s+DIRECTION)?\\s*[:—-]?.*|SFX\\s*[:—-]?.*|SOUND EFFECTS?\\s*[:—-]?.*|TRANSITION\\s*[:—-]?.*|CAMERA(?:\\s+DIRECTION)?\\s*[:—-]?.*)$/i;
-  const voice = /^\\s*(?:VOICE[- ]?OVER|VO|NARRATION)\\s*:\\s*(.*)$/i;
-  const hasVoiceSections = lines.some((line) => /^\\s*(?:VOICE[- ]?OVER|VO|NARRATION)\\s*:/i.test(line));
+  const lines = value.replace(/\r\n?/g, "\n").split("\n");
+  const section = /^\s*(?:#{1,6}\s*)?(?:SCENE\s+(?:\d+|[A-Z]+)\b.*|VISUAL(?:\s+DIRECTION)?\s*[:—-]?.*|SFX\s*[:—-]?.*|SOUND EFFECTS?\s*[:—-]?.*|TRANSITION\s*[:—-]?.*|CAMERA(?:\s+DIRECTION)?\s*[:—-]?.*)$/i;
+  const voice = /^\s*(?:VOICE[- ]?OVER|VO|NARRATION)\s*:\s*(.*)$/i;
+  const hasVoiceSections = lines.some((line) => /^\s*(?:VOICE[- ]?OVER|VO|NARRATION)\s*:/i.test(line));
   if (hasVoiceSections) {
     const spoken: string[] = [];
     let inside = false;
@@ -380,11 +380,11 @@ export function narrationForSpeech(value: string): string {
       else if (section.test(line)) inside = false;
       else if (inside) spoken.push(line);
     }
-    return spoken.join("\\n").trim();
+    return spoken.join("\n").trim();
   }
   return lines.filter((line) => !section.test(line))
-    .map((line) => line.replace(/^\\s*(?:VOICE[- ]?OVER|VO|NARRATION)\\s*:\\s*/i, "").replace(/^\\s*SCENE\\s+(?:\\d+|[A-Z]+)\\s*[:—-]\\s*/i, ""))
-    .join("\\n").trim();
+    .map((line) => line.replace(/^\s*(?:VOICE[- ]?OVER|VO|NARRATION)\s*:\s*/i, "").replace(/^\s*SCENE\s+(?:\d+|[A-Z]+)\s*[:—-]\s*/i, ""))
+    .join("\n").trim();
 }
 
 

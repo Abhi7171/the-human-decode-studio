@@ -70,6 +70,7 @@ export function NewEpisodeForm({
   const [error, setError] = useState<string>();
   const [estimates, setEstimates] = useState<Estimates>();
   const [mode, setMode] = useState<MotionMode>("animated");
+  const [creationMode, setCreationMode] = useState<"topic" | "script">("topic");
   const [presenter, setPresenter] = useState("");
   const [bankCast, setBankCast] = useState<string[]>([]);
   const [budget, setBudget] = useState(20);
@@ -139,6 +140,7 @@ export function NewEpisodeForm({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           topic: form.get("topic"),
+          ...(creationMode === "script" ? { customScript: form.get("customScript"), customEffects: form.get("customEffects") } : {}),
           lang: form.get("lang"),
           minutes: Number(form.get("minutes")),
           tier: form.get("tier"),
@@ -204,10 +206,34 @@ export function NewEpisodeForm({
               </datalist>
               <p className="mt-1 text-xs text-muted">{matched ? t("series.inherit", { n: matched.episodes }) : t("series.hint")}</p>
             </div>
-            <div>
-              <label className="label" htmlFor="topic">{t("form.topic")}</label>
-              <textarea id="topic" name="topic" required rows={4} className="field" placeholder={t("form.topic.placeholder")} />
+            <div className="grid gap-2">
+              <span className="label">Video creation method</span>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Video creation method">
+                <label className={`chip cursor-pointer ${creationMode === "topic" ? "border-accent bg-accent/10" : ""}`}>
+                  <input type="radio" name="creationMode" value="topic" checked={creationMode === "topic"} onChange={() => setCreationMode("topic")} className="mr-2" />Generate from topic
+                </label>
+                <label className={`chip cursor-pointer ${creationMode === "script" ? "border-accent bg-accent/10" : ""}`}>
+                  <input type="radio" name="creationMode" value="script" checked={creationMode === "script"} onChange={() => setCreationMode("script")} className="mr-2" />Use my script and narration
+                </label>
+              </div>
             </div>
+            <div>
+              <label className="label" htmlFor="topic">{creationMode === "script" ? "Video title (optional)" : t("form.topic")}</label>
+              <textarea id="topic" name="topic" required={creationMode === "topic"} rows={2} className="field" placeholder={creationMode === "script" ? "Give this video a title" : t("form.topic.placeholder")} />
+            </div>
+            {creationMode === "script" && (
+              <>
+                <div>
+                  <label className="label" htmlFor="customScript">Your script / narration</label>
+                  <textarea id="customScript" name="customScript" required rows={12} maxLength={30000} className="field" placeholder="Paste your complete voice-over narration here. Separate paragraphs with a blank line to create scene sections. Your words will be preserved." />
+                  <p className="mt-1 text-xs text-muted">Separate paragraphs with a blank line. Each paragraph becomes a scene; your narration is not rewritten.</p>
+                </div>
+                <div>
+                  <label className="label" htmlFor="customEffects">Suggested visual effects and editing directions (optional)</label>
+                  <textarea id="customEffects" name="customEffects" rows={4} maxLength={8000} className="field" placeholder="Example: slow zoom on emotional moments, quick cuts during the reveal, subtle whoosh transitions, highlight key objects… Leave blank and the AI director will decide." />
+                </div>
+              </>
+            )}
           </div>
           {series.length > 0 && <div className="grid gap-2"><h3 className="text-xs text-muted">{t("form.presets")}</h3><div className="flex flex-wrap gap-2">{series.slice(0, 6).map(s => <button key={s.name} type="button" className="chip max-w-full break-words text-left" onClick={() => applySeries(s.name)} title={t("form.presetHint", { lang: s.defaults.lang.toUpperCase(), minutes: s.defaults.minutes, mode: t(`motion.${s.defaults.motionMode ?? "animated"}`), usd: fmt.usd(s.defaults.budgetUsd) })}>{t("form.preset", { name: s.name })}</button>)}</div></div>}
         </Section>

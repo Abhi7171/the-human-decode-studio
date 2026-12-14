@@ -227,6 +227,7 @@ async function releaseRenderLock(token: string): Promise<void> {
 /** Timeline'ı yerelde MP4'e render eder (Remotion; ≤3 kişilik ekipte lisans ücretsiz). Geçici hatada bir kez yeniden dener. */
 export async function renderEpisode(opts: RenderOptions): Promise<string> {
   if (opts.frameRange && (opts.frameRange.some((f) => !Number.isSafeInteger(f)) || opts.frameRange[0] < 0 || opts.frameRange[1] < opts.frameRange[0] || opts.frameRange[1] >= opts.timeline.durationInFrames)) throw new Error("Invalid render frame range");
+  // Railway Chromium temporary directory fix
   const tempDir = join(tmpdir(), "ys-render");
   return withRenderLock(async () => {
     await stageTypography(opts.timeline.typography, opts.publicDir);

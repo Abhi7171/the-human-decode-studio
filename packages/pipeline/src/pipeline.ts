@@ -365,6 +365,28 @@ export interface RunEpisodeOptions {
 }
 
 const EXT: Record<string, string> = { "audio/mpeg": "mp3", "audio/wav": "wav", "audio/ogg": "ogg" };
+/** Keep production labels out of speech; when screenplay sections are present, speak only VO. */
+export function narrationForSpeech(value: string): string {
+  const lines = value.replace(/\r\n?/g, "\n").split("\n");
+  const section = /^\s*(?:#{1,6}\s*)?(?:SCENE\s+(?:\d+|[A-Z]+)\b.*|VISUAL(?:\s+DIRECTION)?\s*[:—-]?.*|SFX\s*[:—-]?.*|SOUND EFFECTS?\s*[:—-]?.*|TRANSITION\s*[:—-]?.*|CAMERA(?:\s+DIRECTION)?\s*[:—-]?.*)$/i;
+  const voice = /^\s*(?:VOICE[- ]?OVER|VO|NARRATION)\s*:\s*(.*)$/i;
+  const hasVoiceSections = lines.some((line) => /^\s*(?:VOICE[- ]?OVER|VO|NARRATION)\s*:/i.test(line));
+  if (hasVoiceSections) {
+    const spoken: string[] = [];
+    let inside = false;
+    for (const line of lines) {
+      const match = line.match(voice);
+      if (match) { inside = true; if (match[1]?.trim()) spoken.push(match[1].trim()); }
+      else if (section.test(line)) inside = false;
+      else if (inside) spoken.push(line);
+    }
+    return spoken.join("\n").trim();
+  }
+  return lines.filter((line) => !section.test(line))
+    .map((line) => line.replace(/^\s*(?:VOICE[- ]?OVER|VO|NARRATION)\s*:\s*/i, "").replace(/^\s*SCENE\s+(?:\d+|[A-Z]+)\s*[:—-]\s*/i, ""))
+    .join("\n").trim();
+}
+
 
 /**
  * Her keyframe'e eklenen kompozisyon kuralları. Tarihî/minyatür stillerde modeller kenarlıklı
@@ -3096,9 +3118,10 @@ export class EpisodePipeline {
       // Yazım sabit kalsa da incelenmiş okunuş değişmiş olabilir; bilinmeyen eski kayıt kendiliğinden silinmez.
       const todo = state.script.scenes.filter((s) => {
         // Anlatımsız sahne (footage modunda kaynağın kendi konuşmasını taşıyan vuruş) seslendirilmez.
-        if (!s.narration.trim()) return false;
+        const narration = narrationForSpeech(s.narration);
+        if (!narration) return false;
         const previous = voice[s.id], spoken = previous?.spoken ?? previous?.text;
-        return !previous || previous.text !== undefined && previous.text !== s.narration || spoken !== undefined && spoken !== sayPlan(s.narration, initialTerms, language).spoken;
+        return !previous || previous.text !== narration || spoken !== undefined && spoken !== sayPlan(narration, initialTerms, language).spoken;
       });
       if (todo.length === 0) { delete state.pronunciationPlan; return; }
 
@@ -3117,13 +3140,13 @@ export class EpisodePipeline {
 
       // Bölüm tek bir sesle anlatılır: ilk sahneyi üreten sağlayıcıya sabitlenir.
       // Ortada başka sağlayıcıya düşmek anlatıcının sesini değiştirirdi.
-      const sample = requestFor(todo[0]!.narration);
+      const sample = requestFor(narrationForSpeech(todo[0]!.narration));
       const provider =
         state.voiceProviderId ?? gateway.plan(sample, this.runOptions(state, "voice").policy)[0]?.adapter.id;
       if (!provider) throw new LocalizedError(msg("err.voice.noProvider"));
 
       // Kota ön kontrolü: para harcamadan, yarıda kalmadan önce.
-      const chars = todo.reduce((n, s) => n + s.narration.length, 0);
+      const chars = todo.reduce((n, s) => n + narrationForSpeech(s.narration).length, 0);
       const quota = await gateway.quota(provider);
       if (quota && quota.unit === "chars" && quota.limit - quota.used < chars) {
         const reset = quota.resetsAt ? msg("err.voice.quotaReset", { date: new Date(quota.resetsAt).toLocaleDateString("tr-TR") }) : "";
@@ -3145,7 +3168,9 @@ export class EpisodePipeline {
       for (const scene of todo) {
         const run = this.runOptions(state, "voice", opts.signal, scene.id);
         run.policy = { ...run.policy, allow: [provider] };
-        const plan = sayPlan(scene.narration, terms, language);
+        const narration = narrationForSpeech(scene.narration);
+        if (!narration) throw new LocalizedError(msg("err.missing", { what: `spoken narration for ${scene.id}` }));
+        const plan = sayPlan(narration, terms, language);
         Object.assign(said, plan.used);
         const res = await gateway.generate(requestFor(plan.spoken), run);
         state.voiceProviderId = res.providerId;
@@ -3163,7 +3188,7 @@ export class EpisodePipeline {
           durationMs,
           words,
           estimatedTiming: !res.words,
-          text: scene.narration,
+          text: narration,
           pronunciation: { revision: book.revision, fingerprint: termsFingerprint },
           ...(plan.spoken === scene.narration ? {} : { spoken: plan.spoken }),
         };

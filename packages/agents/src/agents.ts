@@ -140,7 +140,7 @@ Rules:
 - Total narration ≈ ${targetWords} words (${wpm} wpm for this voice/language). This is a hard length budget: stay within ±10%. Scenes 20–60 seconds each.
 - Open with the story's hook moment, not a greeting. End every scene with a forward pull (a question, a consequence, a "but") that the next scene answers. Use callbacks to earlier details.
 - No filler ("as we all know", "interestingly"), no repetition of the same fact, rhetorical questions at most once per scene, no calls to subscribe.
-- Narration must be speakable: no brackets, emojis, stage directions or URLs. ${NUMBERS_AND_NAMES}
+- Narration must be speakable: no brackets, emojis, stage directions or URLs. Never include scene labels or production headings in narration (for example "Scene 1", "SCENE TWO", "VOICEOVER", "VISUAL", "SFX", or "TRANSITION"). The narration field contains only the exact words the audience hears; put all visual/action/camera instructions exclusively in visualIntent. ${NUMBERS_AND_NAMES}
 - visualIntent (English) lists 2–3 concrete visual moments for a simple flat illustration (who is there, what they do, which object matters). location is in English; reuse location names exactly.${lessonsBlock(brief.lessons)}
 ${RESEARCH_POLICY}
 ${SCRIPT_CLAIM_POLICY}`,
@@ -169,7 +169,7 @@ Check and fix:
 - Clarity: could a curious 15-year-old follow every step? Define jargon in passing with an image, not a lecture.
 - Pacing: cut repetition and filler; every scene must move the story; each scene ends with a forward pull.
 - Accuracy: remove or soften any claim that is not well established. Never add new facts you are unsure of.
-- Speakability in ${brief.lang}: short sentences, no tongue-twisters. ${NUMBERS_AND_NAMES}
+- Speakability in ${brief.lang}: short sentences, no tongue-twisters. Narration fields contain only words spoken aloud. Remove scene labels (such as "Scene 1"), visual directions, camera/editing notes, SFX, transitions, and labels such as "VOICEOVER" from narration; keep visual instructions only in visualIntent. ${NUMBERS_AND_NAMES}
 - Length: keep total narration ≈ ${targetWords} words (±10%).
 Keep scene ids, beatIds and location names unchanged; you may rewrite narration, emotion and visualIntent. notes: the most important problems you fixed, in English, one line each, phrased as general rules a writer should follow next time.${lessonsBlock(brief.lessons)}
 ${RESEARCH_POLICY}

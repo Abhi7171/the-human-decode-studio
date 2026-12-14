@@ -52,6 +52,7 @@ import {
   type AgentResult,
   type EpisodeBrief,
   type ScriptOut,
+  type StoryOut,
   type ShotPlanOut,
   type SetDressOut,
   type CastOut,
@@ -2857,13 +2858,55 @@ export class EpisodePipeline {
     },
 
     story: async (state) => {
-      const research = researchContext(await loadResearch(this.deps.store, state.id));
-      state.story = await this.agent(state, "story", storyArchitect({ ...this.brief(state), ...(research ? { research } : {}) }, this.agentDeps));
+      if (state.input.customScript?.trim()) {
+        const paragraphs = state.input.customScript.trim().split(/\n\s*\n+/).map((part) => part.trim()).filter(Boolean);
+        const blocks = paragraphs.length ? paragraphs : [state.input.customScript.trim()];
+        const beats = Array.from({ length: Math.max(3, blocks.length) }, (_, index) => ({
+          id: `b${index + 1}`,
+          purpose: index === 0 ? "hook" : "development",
+          summary: (blocks[index] ?? blocks[blocks.length - 1]!).slice(0, 500),
+          retentionHook: "Continue the supplied narration.",
+          approxSec: Math.max(1, Math.round(state.input.targetSec / Math.max(3, blocks.length))),
+        }));
+        state.story = {
+          title: state.input.topic,
+          logline: state.input.topic,
+          premise: "User-supplied narration; preserve wording exactly.",
+          hook: blocks[0]!.slice(0, 500),
+          beats,
+        } satisfies StoryOut;
+        this.log("Using supplied narration; AI story writing skipped.");
+      } else {
+        const research = researchContext(await loadResearch(this.deps.store, state.id));
+        state.story = await this.agent(state, "story", storyArchitect({ ...this.brief(state), ...(research ? { research } : {}) }, this.agentDeps));
+      }
       this.log(msg("log.story.done", { title: state.story.title, beats: state.story.beats.length }));
     },
 
     script: async (state) => {
       if (!state.story) throw new LocalizedError(msg("err.missing", { what: "story" }));
+      if (state.input.customScript?.trim()) {
+        const paragraphs = state.input.customScript.trim().split(/\n\s*\n+/).map((part) => part.trim()).filter(Boolean);
+        const blocks = paragraphs.length ? paragraphs : [state.input.customScript.trim()];
+        state.script = {
+          scenes: blocks.map((narration, index) => ({
+            id: `s${index + 1}`,
+            beatId: `b${Math.min(index + 1, state.story!.beats.length)}`,
+            narration,
+            visualIntent: [
+              "Illustrate the supplied narration faithfully. Use concrete visual storytelling and do not add facts or readable text.",
+              state.input.customEffects?.trim()
+                ? `User's visual/effects direction: ${state.input.customEffects.trim()}`
+                : "Choose suitable visual effects, transitions, camera movement and atmosphere based on the narration and emotional tone.",
+            ].join("\n"),
+            emotion: "Match the emotional tone of the narration.",
+            location: "Appropriate setting",
+          })),
+        };
+        state.scriptNotes = [];
+        this.log(`Custom narration accepted unchanged: ${blocks.length} scene(s). AI screenwriting and script doctor skipped.`);
+        return;
+      }
       const book = await loadLessons(this.deps.store);
       const research = researchContext(await loadResearch(this.deps.store, state.id));
       const brief = { ...this.brief(state), lessons: topLessons(book, "script"), ...(research ? { research } : {}) };

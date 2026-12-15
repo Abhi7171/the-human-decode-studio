@@ -562,3 +562,37 @@ describe("custom style in still and clip production", () => {
   expect(out.options.tools).toEqual([]); expect(out.options.skills).toEqual([]);
  });
 });
+
+describe("professional psychology video production direction", () => {
+  it("sets a premium art-direction system rather than generic flat illustration", async () => {
+    const out = await capture((deps) => artDirector({ ...brief, styleHint: "premium editorial 2D vector animation" }, deps));
+    expect(out.system).toContain("premium animated documentary and psychology-explainer channel");
+    expect(out.system).toContain("foreground, midground and background planes");
+    expect(out.system).toContain("one dominant focal point");
+    expect(out.system).toContain("typography is designed separately");
+  });
+
+  it("requires cinematic composition, meaningful action and full-height vertical framing", async () => {
+    const out = await capture((deps) => vectorDirector({
+      scene: script.scenes[0]!,
+      durationSec: 8,
+      cast,
+      props: {},
+      lang: "en",
+      vertical: true,
+    }, style, deps));
+    expect(out.system).toContain("DIRECTED SHOT LANGUAGE (not a slideshow)");
+    expect(out.system).toContain("foreground, midground and background separation");
+    expect(out.system).toContain("CHARACTER ACTING");
+    expect(out.system).toContain("full-height portrait crop");
+    expect(out.options.tools).toEqual([]);
+    expect(out.options.skills).toEqual([]);
+  });
+
+  it("keeps production labels and directions out of spoken narration", async () => {
+    const out = await capture((deps) => screenwriter(brief, story, deps));
+    expect(out.system).toContain("Narration must be speakable");
+    expect(out.system).toContain("production headings in narration");
+    expect(out.system).toContain("visual/action/camera instructions exclusively in visualIntent");
+  });
+});

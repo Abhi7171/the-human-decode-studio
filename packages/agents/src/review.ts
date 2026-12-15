@@ -285,6 +285,9 @@ export function assetGuess(drawing: AgentImage, deps?: AgentDeps): Promise<Agent
 }
 
 export const AssetGateOut = z.object({
+  /** Blind first-impression description, returned in the same vision call as the quality assessment. */
+  guess: z.string().describe("What a viewer who was not told the intended name would say this drawing depicts, in a few plain words."),
+  confidence: z.number().int().min(0).max(10).describe("Confidence in that independent first impression, 10 = unmistakable."),
   recognizable: z
     .number()
     .int()
@@ -321,7 +324,6 @@ export function assetGate(
     kind: "character" | "prop" | "background";
     name: string;
     description: string;
-    guess: AssetGuessOut;
     drawing: AgentImage;
     references?: AgentImage[];
     /** Kanalın sanat stili ve paleti: paletin dayattığı renk ve stilin basamaklı/eskiz çizgisi kusur sayılmasın. */
@@ -342,14 +344,15 @@ export function assetGate(
       model: models().cheap,
       effort: "low",
       schema: AssetGateOut,
-      system: `You are a strict quality gate for vector assets of an animated explainer channel. Flat, simplified cartoon style is expected and is not a defect. Wrong subject, broken anatomy, missing or extra parts, disconnected pieces and unreadable shapes are defects.
+      system: `You are a strict quality gate for vector assets of an animated explainer channel. First inspect the image independently and return the uninformed viewer's first-impression description in guess/confidence. Do not infer the answer from the intended name or description. Then assess the criteria. Flat, simplified cartoon style is expected and is not a defect. Wrong subject, broken anatomy, missing or extra parts, disconnected pieces and unreadable shapes are defects.
 Anatomy and posture must be right for what the subject IS: an animal stands in its natural posture on its real number of legs (a horse on four legs, never upright like a person), a vehicle has its wheels on the ground, a person has human proportions. A subject drawn in an impossible pose or body plan scores recognizable ≤4 even if you can tell what it is meant to be.
 Judge recognisability at the level a general viewer can: a niche identity (a specific job, person, model or era) only has to read as its general category WITH the described distinguishing features (a Pony Express rider reads as a young 1860s western rider with a mail bag; the guess "cowboy" is fine if those features are there).
 References come from a web search and can be wrong: ignore any reference that does not show the subject (a book page, an unrelated scene). If none of them shows the subject, or the subject is a generic kind rather than one specific real thing, fidelity is null.
 The asset is ${what}.${refs.length ? ` The first ${refs.length} image(s) are real reference photos/paintings of the subject; the LAST image is the drawing.` : " The image is the drawing."}`,
-      prompt: `Intended subject: ${input.name}
+      prompt: `First inspect the LAST image independently, without using the intended name or description to guess what it shows. In "guess", state what an uninformed viewer would call it in a few plain words; in "confidence", rate that first impression. Only after making that independent observation, compare it with the intended subject below.
+Intended subject: ${input.name}
 Description: ${input.description}
-A viewer who was NOT told the name looked at the drawing and said: "${input.guess.guess}" (confidence ${input.guess.confidence}/10). If that does not match the intended subject, recognizable must be low. If the drawing is a different KIND of thing than the original request (what a magazine cover shows instead of the magazine, a desk instead of a chair), recognizable is ≤3 however well it is drawn.${
+If the independent guess does not match the intended subject, recognizable must be low. If the drawing is a different KIND of thing than the original request (what a magazine cover shows instead of the magazine, a desk instead of a chair), recognizable is ≤3 however well it is drawn.${
         input.style
           ? `\nChannel art style: ${input.style.artStyle}. Palette: ${input.style.palette.join(", ")}. Colours forced by this palette (e.g. an all-blue blueprint look) and the style's own rendering (pixel stepping, sketchy or ink lines, flat fills) are NOT defects; when the palette cannot show the real colours, judge fidelity on shape, parts and proportions instead.`
           : ""

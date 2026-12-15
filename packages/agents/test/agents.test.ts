@@ -323,27 +323,24 @@ describe("görsel denetçiler", () => {
     expect(a.prompt).toBe("0: a\n1: b");
   });
 
-  it("kapı nesne türünü anlatır, referanslar çizimden önce gelir", async () => {
-    const guess = { guess: "a horse", confidence: 8 };
-    const a = await capture((d) => assetGate({ kind: "prop", name: "horse", description: "brown", guess, drawing: img(9), references: [img(5), img(6)] }, d));
+  it("one vision gate makes its own blind first-impression assessment before scoring the intended asset", async () => {
+    const a = await capture((d) => assetGate({ kind: "prop", name: "horse", description: "brown", drawing: img(9), references: [img(5), img(6)] }, d));
+    expect(a.system).toContain("First make an independent visual observation");
     expect(a.system).toContain("The asset is an object, animal or vehicle");
     expect(a.system).toContain("The first 2 image(s) are real reference photos/paintings");
     expect(a.images).toEqual(["BQ==", "Bg==", "CQ=="]);
-    expect(a.prompt).toContain('said: "a horse" (confidence 8/10)');
+    expect(a.prompt).toContain("First inspect the LAST image independently");
+    expect(a.prompt).toContain("Intended subject: horse");
   });
 
-  it("kör tahmin yalnız çizimi görür; kapı karakter ve arka plan için türüne göre denetler", async () => {
-    const g = await capture((d) => assetGuess(img(1), d));
-    expect(g.images).toEqual(["AQ=="]);
-    expect(g.prompt).toBe("What does this drawing show?");
-    const guess = { guess: "a man", confidence: 9 };
-    const c = await capture((d) => assetGate({ kind: "character", name: "Billy", description: "rider", guess, drawing: img(2) }, d));
+  it("combined gate checks character and background using one image request", async () => {
+    const c = await capture((d) => assetGate({ kind: "character", name: "Billy", description: "rider", drawing: img(2) }, d));
     expect(c.system).toContain("The asset is a person (puppet character)");
     expect(c.system).toContain("The image is the drawing.");
     expect(c.images).toEqual(["Ag=="]);
-    const b = await capture((d) => assetGate({ kind: "background", name: "Station", description: "wooden", guess, drawing: img(2) }, d));
+    const b = await capture((d) => assetGate({ kind: "background", name: "Station", description: "wooden", drawing: img(2) }, d));
     expect(b.system).toContain("The asset is an intentionally EMPTY room shell");
-    // 5 Kas, Amazon: ufka uzanan çöl yolunda yandan çizilmiş araba yolu enlemesine kesip park etmiş gibi duruyordu.
+    expect(b.images).toEqual(["Ag=="]);
     expect(b.system).toContain("one receding toward the horizon or a vanishing point is a defect");
     expect(b.system).toContain("rain, snow or dots scattered over the walls and floor instead of only inside the windows is a defect");
   });
@@ -561,4 +558,38 @@ describe("custom style in still and clip production", () => {
   expect(out.system).toContain("do not infer motion from one still");
   expect(out.options.tools).toEqual([]); expect(out.options.skills).toEqual([]);
  });
+});
+
+describe("professional psychology video production direction", () => {
+  it("sets a premium art-direction system rather than generic flat illustration", async () => {
+    const out = await capture((deps) => artDirector({ ...brief, styleHint: "premium editorial 2D vector animation" }, deps));
+    expect(out.system).toContain("premium animated documentary and psychology-explainer channel");
+    expect(out.system).toContain("foreground, midground and background planes");
+    expect(out.system).toContain("one dominant focal point");
+    expect(out.system).toContain("typography is designed separately");
+  });
+
+  it("requires cinematic composition, meaningful action and full-height vertical framing", async () => {
+    const out = await capture((deps) => vectorDirector({
+      scene: script.scenes[0]!,
+      durationSec: 8,
+      cast,
+      props: {},
+      lang: "en",
+      vertical: true,
+    }, style, deps));
+    expect(out.system).toContain("DIRECTED SHOT LANGUAGE (not a slideshow)");
+    expect(out.system).toContain("foreground, midground and background separation");
+    expect(out.system).toContain("CHARACTER ACTING");
+    expect(out.system).toContain("full-height portrait crop");
+    expect(out.options.tools).toEqual([]);
+    expect(out.options.skills).toEqual([]);
+  });
+
+  it("keeps production labels and directions out of spoken narration", async () => {
+    const out = await capture((deps) => screenwriter(brief, story, deps));
+    expect(out.system).toContain("Narration must be speakable");
+    expect(out.system).toContain("production headings in narration");
+    expect(out.system).toContain("visual/action/camera instructions exclusively in visualIntent");
+  });
 });

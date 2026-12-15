@@ -3,6 +3,7 @@ import { act, cleanup, render } from "@testing-library/react";
 import { Timeline, VectorAsset, type Ambience as AmbienceKind } from "@ys/core";
 import type { ReactNode } from "react";
 import { random } from "remotion";
+import { stageFit } from "../src/Vector.tsx";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Remotion bağlamı yerine kare ve video ayarı testten verilir; medya öğeleri ve Sequence düz elemana çevrilir
@@ -509,5 +510,13 @@ describe("küçük resim", () => {
     const none = thumb({ shotId: "yok", timeline: timeline() });
     expect(none.querySelector("img")).toBeNull();
     expect(none.querySelector("[data-title]")).toBeTruthy();
+  });
+});
+
+describe("portrait vector stage framing", () => {
+  it("fills a 9:16 canvas by height instead of shrinking the landscape stage to a horizontal strip", () => {
+    expect(stageFit(1080, 1920)).toBe(1920 / 1080);
+    expect(stageFit(1920, 1080)).toBe(1);
+    expect(stageFit(1080, 1080)).toBe(1);
   });
 });

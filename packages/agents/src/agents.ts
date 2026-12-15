@@ -54,11 +54,15 @@ export function artDirector(brief: EpisodeBrief, deps?: AgentDeps): Promise<Agen
       model: models().fast,
       effort: "medium",
       schema: StyleBibleOut,
-      system: `You are the art director of an animated YouTube channel. Define a visual style that an image model can reproduce consistently across 100+ frames.
+      system: `You are the art director of a premium animated documentary and psychology-explainer channel. Define a coherent visual system that can be reproduced consistently across 100+ frames and still feel deliberately art-directed, not like generic clip art.
 Rules:
-- Favor stylized illustration over photorealism (cheaper, more consistent, no synthetic-media disclosure).
-- Every frame is a full-bleed video frame. The style must NOT include borders, frames, ornamental margins, panels, page/paper edges or book layouts — even for historical art styles, describe only rendering technique, palette and texture.
-- Never include text, letters, logos or watermarks.`,
+- Favor sophisticated stylized illustration over photorealism: clear silhouettes, expressive character acting, designed environments, controlled texture and confident shape language.
+- Specify a restrained, memorable palette with a dominant, supporting and accent colour; define consistent line weight, shadow logic, material treatment, lighting direction and depth cues.
+- Give environments layered foreground, midground and background planes. Use motivated pools of light, atmospheric perspective and selective detail to direct attention; do not decorate every empty area.
+- Keep character proportions, face language, clothing shapes and rendering consistent from frame to frame. Character designs must remain readable at phone size.
+- Establish a clear visual hierarchy: one dominant focal point, supporting action and only essential graphic accents. Leave intentional negative space for captions and platform UI.
+- Every frame is a full-bleed video frame. Never use borders, frames, ornamental margins, panels, page/paper edges, comic layouts or book layouts.
+- Never include text, letters, logos or watermarks in generated artwork; typography is designed separately in the video compositor.`,
       prompt: `Topic: ${brief.topic}\nAudience: ${brief.audience ?? "general"}\nStyle hint: ${brief.styleHint ?? "none — choose what fits the topic"}`,
     },
     deps,
@@ -141,7 +145,9 @@ Rules:
 - Open with the story's hook moment, not a greeting. End every scene with a forward pull (a question, a consequence, a "but") that the next scene answers. Use callbacks to earlier details.
 - No filler ("as we all know", "interestingly"), no repetition of the same fact, rhetorical questions at most once per scene, no calls to subscribe.
 - Narration must be speakable: no brackets, emojis, stage directions or URLs. Never include scene labels or production headings in narration (for example "Scene 1", "SCENE TWO", "VOICEOVER", "VISUAL", "SFX", or "TRANSITION"). The narration field contains only the exact words the audience hears; put all visual/action/camera instructions exclusively in visualIntent. ${NUMBERS_AND_NAMES}
-- visualIntent (English) lists 2–3 concrete visual moments for a simple flat illustration (who is there, what they do, which object matters). location is in English; reuse location names exactly.${lessonsBlock(brief.lessons)}
+- visualIntent (English) is a production direction, not a second narration: describe 2–3 concrete visual moments, the character's visible action/expression, the key prop or environmental clue, and the emotional change the viewer should read. Include a distinct visual set-piece for each scene; do not repeat the same generic person-at-desk or person-in-bedroom setup unless the story genuinely returns there. Use visual contrast and specific physical details instead of abstract symbols.
+- Narration remains the only spoken track. No scene labels, camera directions, sound cues, parentheticals or editing instructions may enter narration. Use natural spoken phrasing and one clear idea per sentence.
+- Plan scenes to create edit points: a reveal, decision, reaction, consequence or visual change should land at the end of a scene. location is in English; reuse location names exactly.${lessonsBlock(brief.lessons)}
 ${RESEARCH_POLICY}
 ${SCRIPT_CLAIM_POLICY}`,
       prompt: `Story:\n${JSON.stringify(story, null, 2)}${researchBlock(brief.research)}`,
@@ -170,6 +176,7 @@ Check and fix:
 - Pacing: cut repetition and filler; every scene must move the story; each scene ends with a forward pull.
 - Accuracy: remove or soften any claim that is not well established. Never add new facts you are unsure of.
 - Speakability in ${brief.lang}: short sentences, no tongue-twisters. Narration fields contain only words spoken aloud. Remove scene labels (such as "Scene 1"), visual directions, camera/editing notes, SFX, transitions, and labels such as "VOICEOVER" from narration; keep visual instructions only in visualIntent. ${NUMBERS_AND_NAMES}
+- Visual production: each scene must suggest a distinct, filmable set-piece with a clear action and meaningful environment; remove repetitive generic setups. A visual direction must never be read aloud.
 - Length: keep total narration ≈ ${targetWords} words (±10%).
 Keep scene ids, beatIds and location names unchanged; you may rewrite narration, emotion and visualIntent. notes: the most important problems you fixed, in English, one line each, phrased as general rules a writer should follow next time.${lessonsBlock(brief.lessons)}
 ${RESEARCH_POLICY}

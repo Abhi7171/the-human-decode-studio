@@ -20,8 +20,11 @@ export const QUALITY_GATE = {
    * kapı kusuru yazdı ama tanınırlık 7 ve sadakat 6 ile geçirdi, her jestte göze battı).
    */
   limbsMin: 7,
-  /** Bir varlık en çok kaç kez çizilir (ilk çizim + kusur listesiyle yeniden çizimler). */
-  maxDraws: 3,
+  /**
+   * Bir varlık en çok iki kez çizilir (ilk çizim + tek hedefli düzeltme). Üçüncü ücretli deneme yerine
+   * en iyi reddedilen çizim Stüdyo'da insana sunulur; yeni deneme ancak insanın açık reddi/notuyla başlar.
+   */
+  maxDraws: 2,
   /**
    * Umutsuz varlık: ilk iki çizimin ikisi de bu tanınırlığı geçemediyse üçüncüsü çizilmez (31 Eki üretim verisi: bu
    * durumda üçüncü deneme 16'da 0 kez geçti). En iyi deneme insan kararına kalır.

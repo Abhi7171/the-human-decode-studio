@@ -36,7 +36,6 @@ import {
   assetGate,
   assetPlanner,
   gateDescription,
-  assetGuess,
   chapterLines,
   figureDesigner,
   fullDescription,
@@ -913,7 +912,8 @@ export class EpisodePipeline {
     likeness?: Likeness,
   ): Promise<GateResult> {
     const drawing = await rasterizeSvg(svg);
-    const guess = await this.agent(state, stage, assetGuess(drawing, this.agentDeps));
+    // One multimodal review performs blind recognition and the detailed quality gate together.
+    // This removes one paid vision-agent request for every asset drawing.
     const gate = await this.agent(
       state,
       stage,
@@ -922,7 +922,6 @@ export class EpisodePipeline {
           kind: brief.kind,
           name: brief.name,
           description: gateDescription(brief.description, plan, likeness),
-          guess,
           drawing,
           references,
           style: state.style && { artStyle: state.style.artStyle, palette: state.style.palette },
@@ -938,7 +937,7 @@ export class EpisodePipeline {
         // Uzuvlar yalnız karakterde puanlanır (iskelette her jestte döner).
         ...(brief.kind === "character" && gate.limbs !== null ? { limbs: gate.limbs } : {}),
       },
-      guess: guess.guess,
+      guess: gate.guess,
       defects: gate.defects,
     };
   }

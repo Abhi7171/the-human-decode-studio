@@ -2610,11 +2610,17 @@ interface PlacedText {
 }
 
 /**
- * Sahnenin (1920×1080 tuval) videoya ölçeği: aynı oranda 1; dikeyde tam sığdırma sahneyi çok küçültür, 1,3 kat yakın
- * çekim (kenarlardan ~%12 kırpılır); yatay/kareye yakın oranlarda büyütme yok.
+ * Sahnenin (1920×1080 tasarım tuvali) videoya ölçeği.
+ *
+ * Yatay videoda tuval normal biçimde sığar. Dikey videoda ise tuvali genişliğe göre küçültmek,
+ * 9:16 çıktıda animasyonu ekranın ortasında ince bir yatay şeride sıkıştırıp üstte ve altta
+ * büyük, anlamsız boş alanlar bırakır. Dikey kompozisyon bu nedenle yüksekliğe göre ölçeklenir;
+ * merkezdeki portre güvenli alanı verticalStrip/contentFit ve çekim kamerası tarafından korunur.
+ * Böylece sahne tam ekranı doldurur ve konu kadrajda kalacak şekilde kırpılır.
  */
 export function stageFit(width: number, height: number): number {
-  return Math.min(height / H, (width / W) * (width < height ? 1.3 : 1));
+  if (height > width) return height / H;
+  return Math.min(height / H, width / W);
 }
 
 /** Dikeyde içeriğin görünen bandın kenarına bırakılan pay (tuval px). */

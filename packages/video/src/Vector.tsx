@@ -3412,7 +3412,8 @@ export function shotModel(
   // sayılır (27 Kas: yana taşınan 3D dikey Short'ta 52 çekimin 31'inde şeridin dışında kalıyordu, plandakinde 23).
   const fit = (() => {
     const base = stageFit(width, height);
-    if (height <= width || overlay || bg?.meta.exact || Math.max(cam.zoomFrom, cam.zoomTo) >= CLOSE_UP.zoom) return base;
+    // Portrait uses a full-height centre crop; shrinking it to fit every horizontal layer would recreate the tiny-strip problem.
+    if (height > width || overlay || bg?.meta.exact || Math.max(cam.zoomFrom, cam.zoomTo) >= CLOSE_UP.zoom) return base;
     const edges = [...keep.map((pl) => [pl.x - pl.width / 2, pl.x + pl.width / 2, pl.y]), ...(three ?? []).map((t) => [contentBox(t).x, contentBox(t).x + contentBox(t).w, t.y])];
     const xs = edges.flatMap(([l, r, y]) => [0, 1].flatMap((q) => [l!, r!].map((x) => cameraPoint(cam, q, centre, [x, y!])[0])));
     return contentFit(width, base, xs);

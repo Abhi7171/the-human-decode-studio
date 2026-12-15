@@ -220,7 +220,7 @@ export async function POST(req: Request) {
     if (body.presenter || (Array.isArray(body.bankCast) && body.bankCast.length)) return apiError(req, msg("api.style.bank"));
   }
   let input: EpisodeInput = {
-    topic: (topic || "Custom script").slice(0, 300),
+    topic: (topic || "Custom script").slice(0, 2000),
     ...(customScript ? { customScript, ...(customEffects ? { customEffects } : {}) } : {}),
     lang,
     targetSec: Math.round(minutes * 60),
@@ -230,7 +230,7 @@ export async function POST(req: Request) {
     budgetUsd: budget,
     voiceId: typeof body.voiceId === "string" && body.voiceId ? body.voiceId : undefined,
     customStyleId: body.customStyleId,
-    styleHint: typeof body.styleHint === "string" ? body.styleHint.trim().slice(0, 300) || undefined : undefined,
+    styleHint: typeof body.styleHint === "string" ? body.styleHint.trim().slice(0, 3000) || undefined : undefined,
     autoApprove: false,
     qa: body.qa !== false,
     realism: body.realism !== false,

@@ -323,27 +323,24 @@ describe("görsel denetçiler", () => {
     expect(a.prompt).toBe("0: a\n1: b");
   });
 
-  it("kapı nesne türünü anlatır, referanslar çizimden önce gelir", async () => {
-    const guess = { guess: "a horse", confidence: 8 };
-    const a = await capture((d) => assetGate({ kind: "prop", name: "horse", description: "brown", guess, drawing: img(9), references: [img(5), img(6)] }, d));
+  it("one vision gate makes its own blind first-impression assessment before scoring the intended asset", async () => {
+    const a = await capture((d) => assetGate({ kind: "prop", name: "horse", description: "brown", drawing: img(9), references: [img(5), img(6)] }, d));
+    expect(a.system).toContain("First make an independent visual observation");
     expect(a.system).toContain("The asset is an object, animal or vehicle");
     expect(a.system).toContain("The first 2 image(s) are real reference photos/paintings");
     expect(a.images).toEqual(["BQ==", "Bg==", "CQ=="]);
-    expect(a.prompt).toContain('said: "a horse" (confidence 8/10)');
+    expect(a.prompt).toContain("First inspect the LAST image independently");
+    expect(a.prompt).toContain("Intended subject: horse");
   });
 
-  it("kör tahmin yalnız çizimi görür; kapı karakter ve arka plan için türüne göre denetler", async () => {
-    const g = await capture((d) => assetGuess(img(1), d));
-    expect(g.images).toEqual(["AQ=="]);
-    expect(g.prompt).toBe("What does this drawing show?");
-    const guess = { guess: "a man", confidence: 9 };
-    const c = await capture((d) => assetGate({ kind: "character", name: "Billy", description: "rider", guess, drawing: img(2) }, d));
+  it("combined gate checks character and background using one image request", async () => {
+    const c = await capture((d) => assetGate({ kind: "character", name: "Billy", description: "rider", drawing: img(2) }, d));
     expect(c.system).toContain("The asset is a person (puppet character)");
     expect(c.system).toContain("The image is the drawing.");
     expect(c.images).toEqual(["Ag=="]);
-    const b = await capture((d) => assetGate({ kind: "background", name: "Station", description: "wooden", guess, drawing: img(2) }, d));
+    const b = await capture((d) => assetGate({ kind: "background", name: "Station", description: "wooden", drawing: img(2) }, d));
     expect(b.system).toContain("The asset is an intentionally EMPTY room shell");
-    // 5 Kas, Amazon: ufka uzanan çöl yolunda yandan çizilmiş araba yolu enlemesine kesip park etmiş gibi duruyordu.
+    expect(b.images).toEqual(["Ag=="]);
     expect(b.system).toContain("one receding toward the horizon or a vanishing point is a defect");
     expect(b.system).toContain("rain, snow or dots scattered over the walls and floor instead of only inside the windows is a defect");
   });

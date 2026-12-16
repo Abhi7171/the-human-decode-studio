@@ -11,7 +11,7 @@ export const QUALITY_GATE = {
    * Tanınırlık alt sınırı (0–10): adı söylenmeden bakan biri bir saniyede ne olduğunu anlamalı. Arka planlar bilerek
    * boş oda kabuğudur; onlarda "tutarlı ve hangi tür mekân olduğu anlaşılıyor" yeterli.
    */
-  recognizableMin: { character: 7, prop: 7, background: 5 } satisfies Record<GatedKind, number>,
+  recognizableMin: { character: 8, prop: 7, background: 5 } satisfies Record<GatedKind, number>,
   /** Gerçek bir özne (referans görselli) için referansa sadakat alt sınırı (0–10). */
   fidelityMin: 6,
   /**
@@ -19,7 +19,7 @@ export const QUALITY_GATE = {
    * (4 Kas, Uçak bölümü: Charlie Taylor'ın ön kolları ayrı borular, elleri eldiven gibi, yağ lekeleri koyu yamalar;
    * kapı kusuru yazdı ama tanınırlık 7 ve sadakat 6 ile geçirdi, her jestte göze battı).
    */
-  limbsMin: 7,
+  limbsMin: 8,
   /**
    * Bir varlık en çok iki kez çizilir (ilk çizim + tek hedefli düzeltme). Üçüncü ücretli deneme yerine
    * en iyi reddedilen çizim Stüdyo'da insana sunulur; yeni deneme ancak insanın açık reddi/notuyla başlar.

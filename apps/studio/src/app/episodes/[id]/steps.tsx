@@ -463,7 +463,7 @@ function QualityGate({ state, busy, act }: { state: EpisodeState; busy: boolean;
                 </details>
               )}
               {c.override?.note && <div className="text-xs text-accent">{t("gate.note", { note: c.override.note })}</div>}
-              <HumanDecision checkKey={key} passed={c.passed} human={c.override?.decision} busy={busy} act={act} />
+              <HumanDecision checkKey={key} kind={c.kind} passed={c.passed} human={c.override?.decision} busy={busy} act={act} />
               {c.sources.length > 0 && (
                 <div className="text-[11px] text-muted">
                   {t("gate.sources")}
@@ -495,12 +495,14 @@ function QualityGate({ state, busy, act }: { state: EpisodeState; busy: boolean;
 /** Kalite kapısı kartında insan kararı: reddedileni kabul et, ya da (geçmiş olsa da) notla reddet ve yeniden çizdir. */
 function HumanDecision({
   checkKey,
+  kind,
   passed,
   human,
   busy,
   act,
 }: {
   checkKey: string;
+  kind: "character" | "prop" | "background";
   passed: boolean;
   human?: "accepted" | "rejected";
   busy: boolean;
@@ -533,7 +535,8 @@ function HumanDecision({
   }
   return (
     <div className="flex flex-wrap gap-2">
-      {!passed && human !== "rejected" && (
+      {!passed && kind === "character" && <p className="w-full text-xs text-bad">Character quality gate failed. This design cannot be used; reject it with a targeted note and review the replacement.</p>}
+      {!passed && kind !== "character" && human !== "rejected" && (
         <button className="btn-primary py-1 text-xs" disabled={busy} onClick={() => act({ type: "accept-asset", key: checkKey })}>
           <Check size={14} /> {t("gate.accept")}
         </button>

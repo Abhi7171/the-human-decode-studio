@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { FsAssetStore } from "@ys/storage";
 import {
   approve,
+  acceptAsset,
   deleteEpisode,
   editNarration,
   EpisodeRepo,
@@ -84,6 +85,29 @@ describe("onay kapıları", () => {
     approve(s, "concept");
     expect(s.approvals?.concept).toBeDefined();
     expect(s.waitingFor).toBeUndefined();
+  });
+
+  it("başarısız karakter konsept onayını engeller; yalnız geçen karakter seçilebilir", () => {
+    const s = baseState();
+    selectCandidate(s, "c1", 0);
+    selectCandidate(s, "l1", 0);
+    s.assetChecks = {
+      a: { kind: "character", name: "Murad", guess: "a stiff puppet", recognizable: 8, limbs: 6, passed: false, defects: ["mitten hands"], attempts: 2, refs: [], sources: [] },
+    };
+    expect(() => approve(s, "concept")).toThrow(/character quality gate/);
+    s.assetChecks.a = { ...s.assetChecks.a!, passed: true, limbs: 8 };
+    approve(s, "concept");
+    expect(s.approvals?.concept).toBeDefined();
+  });
+
+  it("a failed character cannot be forced through with the human Use anyway action", async () => {
+    const store = new FsAssetStore(mkdtempSync(join(tmpdir(), "ys-asset-")));
+    const s = baseState();
+    s.assetChecks = {
+      character: { kind: "character", name: "Murad", guess: "a robot", recognizable: 3, limbs: 4, passed: false, defects: ["wrong subject"], attempts: 2, refs: [], sources: [] },
+    };
+    await expect(acceptAsset(store, s, "character")).rejects.toThrow();
+    expect(s.assetChecks.character?.passed).toBe(false);
   });
 
   it("seçim değişince eski deneme kareleri silinir", () => {

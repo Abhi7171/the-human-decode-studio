@@ -135,6 +135,17 @@ export function approve(state: EpisodeState, gate: Gate): void {
   if (gate === "concept") {
     const missing = missingSelections(state);
     if (missing.length) throw new LocalizedError(msg("err.selection.missing", { ids: missing.join(", ") }));
+    // A selected character must have a passing character quality record. Legacy selections without a gate record are
+    // left intact for backwards compatibility; newly generated and reused characters always carry a check.
+    const failedCharacters = (state.cast?.characters ?? []).filter((character) => {
+      const selected = state.concept?.selected[character.id];
+      if (!selected) return false;
+      const check = state.assetChecks?.[selected.key];
+      return check?.kind === "character" && !check.passed;
+    }).map((character) => character.name);
+    if (failedCharacters.length) {
+      throw new LocalizedError(msg("err.selection.missing", { ids: failedCharacters.map((name) => `${name} (character quality gate)`).join(", ") }));
+    }
   }
   state.approvals = { ...state.approvals, [gate]: new Date().toISOString() };
   if (state.waitingFor === gate) delete state.waitingFor;
@@ -394,6 +405,11 @@ function detach(state: EpisodeState, entityId: string | undefined, key: string):
 export async function acceptAsset(store: AssetStore, state: EpisodeState, key: string): Promise<void> {
   const check = state.assetChecks?.[key];
   if (!check) throw new LocalizedError(msg("err.action.noGateRecord", { key }));
+  // Character anatomy/recognition failures cannot be waived by a UI override. A human must reject and request a
+  // targeted redraw, then approve a candidate that passes the gate. Non-character asset override behavior is unchanged.
+  if (check.kind === "character" && !check.passed) {
+    throw new LocalizedError(msg("err.action.notApproved"));
+  }
   const override = { decision: "accepted" as const, at: new Date().toISOString() };
   const next = { ...check, passed: true, override };
   if (check.rejectedKey) {

@@ -381,7 +381,19 @@ describe("vektör ajanları", () => {
     const b = await capture((d) => vectorDesigner({ kind: "character", name: "Billy", description: "rider" }, style, d));
     expect(b.model).toBe(models().creative);
     expect(b.system).toContain('<g id="head">');
+    expect(b.system).toContain("senior character designer at a premium 2D animation studio");
+    expect(b.system).toContain("anatomically connected upper arms and forearms");
+    expect(b.system).toContain("a readable, anatomically plausible hand");
+    expect(b.system).toContain("professional finish checklist");
+    expect(b.system).toContain("Never take shortcuts by replacing anatomy with rectangles");
     expect(b.options.effort).toBe("medium");
+  });
+
+  it("casting does not turn isolated hands, shadows or metaphors into full-body puppet characters", async () => {
+    const a = await capture((d) => castingDirector(script, style, d));
+    expect(a.system).toContain("A hand, arm, shadow, thought, emotion, silhouette fragment, body part or metaphor is NOT a recurring character");
+    expect(a.system).toContain("natural anatomy");
+    expect(a.system).toContain("memorable character");
   });
 
   it("yan görünüş: yan iskelet tuvali, ön çizimin SVG'si ve görüntüsü; gerçek özne metni yok", async () => {

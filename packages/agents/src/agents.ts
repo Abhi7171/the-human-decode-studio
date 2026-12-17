@@ -219,7 +219,9 @@ export function castingDirector(
 From the script, list the recurring on-screen characters and locations that must look identical every time they appear.
 Rules:
 - Only include characters/locations shown in 2+ shots or central to the story. Crowds and one-off extras are NOT characters.
-- visualDescription is a fixed, specific design an illustrator can redraw identically (no "maybe", no alternatives).
+- visualDescription is a fixed, specific design an illustrator can redraw identically (no "maybe", no alternatives). For every human, describe a deliberately art-directed, memorable character with face shape, hair silhouette, body build, natural proportions, expressive facial features, garment construction, signature details and a coherent colour palette. Avoid generic role labels such as "cashier in apron": specify a distinct visual identity.
+- Only animate embodied people/animals/objects that actually exist in the story. A hand, arm, shadow, thought, emotion, silhouette fragment, body part or metaphor is NOT a recurring character and must never be cast as a human puppet. Represent it as a separate prop, a shot-level visual effect, or an illustration in the scene. Never turn an isolated hand into a full-body person.
+- Character descriptions must specify natural anatomy: shaped shoulders and torso, connected tapered arms, visible elbows and wrists, separated legs, natural neck length seated in the collar, readable hands with palms, fingers and thumbs, and expressive faces. Do not request featureless front-facing mannequins.
 - Each location is ONE physical place seen in one view. Never merge places ("lamp room and keeper's room" must be two locations) — merged places get drawn as split-screen images.
 - A character that changes over the story (e.g. chick → adult) is described in the look it has in most shots.
 - Never put readable text in a description (signs, notes, book pages): image models render it as letters. Say "a paper notice" instead of quoting it.

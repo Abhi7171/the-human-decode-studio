@@ -199,9 +199,36 @@ export function ConceptTab({ data, busy, act }: { data: EpisodeResponse; busy: b
   const est = data.estimates[mode];
   const quotaShort = data.quota && data.quota.quota.limit - data.quota.quota.used < data.quota.needed;
   const locked = approved || busy;
+  const characterChecks = cast.characters.map((character) => {
+    const selected = concept.selected[character.id];
+    const check = selected ? state.assetChecks?.[selected.key] : undefined;
+    return { character, selected, check };
+  });
+  const failedCharacters = characterChecks.filter(({ check }) => check?.kind === "character" && !check.passed);
+  const unreviewedCharacters = characterChecks.filter(({ selected, check }) => Boolean(selected) && !check);
+  const approvedCharacters = characterChecks.filter(({ check }) => check?.kind === "character" && check.passed).length;
 
   return (
     <div className="grid gap-6">
+      <section className="grid gap-2 rounded-xl border border-line bg-panel-2/40 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="label">Character design approval</div>
+            <p className="text-xs text-muted">Review each selected character at a readable size before approving the concept or creating animation.</p>
+          </div>
+          <span className={failedCharacters.length ? "text-xs font-semibold text-bad" : "text-xs font-semibold text-ok"}>
+            {approvedCharacters}/{cast.characters.length} quality checks passed
+          </span>
+        </div>
+        {failedCharacters.length > 0 && (
+          <p className="rounded-lg border border-bad/40 bg-bad/10 p-3 text-xs text-bad">
+            Concept approval is blocked until these character designs pass the quality gate: {failedCharacters.map(({ character }) => character.name).join(", ")}. Reject each failed design with a specific correction note; failed characters cannot be forced through with “Use anyway”.
+          </p>
+        )}
+        {unreviewedCharacters.length > 0 && (
+          <p className="text-xs text-muted">Some selected characters are legacy or library assets without an episode-level quality record. Review their large previews below before approving.</p>
+        )}
+      </section>
       {style && (
         <div className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-panel-2/50 p-4 text-sm">
           <div className="min-w-0 flex-1">
@@ -230,7 +257,7 @@ export function ConceptTab({ data, busy, act }: { data: EpisodeResponse; busy: b
             <p className="mb-3 line-clamp-2 text-xs text-muted" title={e.desc}>
               {e.desc}
             </p>
-            <div className="grid grid-cols-3 gap-2">
+            <div className={e.character ? "grid grid-cols-2 gap-3" : "grid grid-cols-3 gap-2"}>
               {(concept.candidates[e.id] ?? []).map((c, i) => {
                 const selected = concept.selected[e.id]?.key === c.key;
                 // 3D paketlerde seçili karakter render'da 3D figür olarak çizilir: kartta onun önizlemesi.
@@ -246,7 +273,7 @@ export function ConceptTab({ data, busy, act }: { data: EpisodeResponse; busy: b
                     <img
                       src={asset(figure ?? c.key)}
                       alt={t("concept.candidate", { name: e.name, n: i + 1 })}
-                      className={`aspect-video w-full ${figure || c.mimeType === "image/svg+xml" ? "object-contain p-1" : "object-cover"}`}
+                      className={`${e.character ? "aspect-[3/4]" : "aspect-video"} w-full ${figure || c.mimeType === "image/svg+xml" ? "object-contain p-2" : "object-cover"}`}
                     />
                     {figure && (
                       <span className="absolute bottom-1.5 left-1.5 rounded bg-black/60 px-1.5 text-[10px] font-semibold text-white" title={t("concept.figureHint")}>
